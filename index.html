@@ -899,6 +899,65 @@ function doAdminLogin() {
   // Initialiser avec 1 destinataire au chargement
   document.addEventListener('DOMContentLoaded', function() { if (_recipientCount === 0) addRecipient(); });
 
+  // ─── ADAPT FORM BY ROUTE DIRECTION ──────────────────────────────────────
+  // Indicatifs téléphoniques par pays africain (par code emoji/pays dans la valeur de l'option)
+  var _countryPhonePrefixes = {
+    '🇨🇲': '+237', '🇨🇬': '+242', '🇨🇩': '+243', '🇬🇦': '+241',
+    '🇬🇶': '+240', '🇧🇯': '+229', '🇨🇮': '+225', '🇨🇫': '+236',
+    '🇹🇬': '+228', '🇧🇫': '+226', '🇬🇭': '+233', '🇸🇳': '+221', '🇹🇩': '+235'
+  };
+
+  function updateFormByRoute() {
+    var dest = (document.getElementById('selectDestination')||{value:''}).value;
+    var isAfriqueVersManille = dest.includes('→ 🇵🇭');
+    var telEl = document.getElementById('telExp');
+    var adresseEl = document.getElementById('adresseClient');
+    var labelEl = document.getElementById('labelAdresseClient');
+    var lang = document.documentElement.lang || 'fr';
+
+    if (isAfriqueVersManille) {
+      // Trouver l'indicatif du pays africain source
+      var prefix = '+237'; // défaut Cameroun
+      for (var flag in _countryPhonePrefixes) {
+        if (dest.startsWith(flag)) { prefix = _countryPhonePrefixes[flag]; break; }
+      }
+      // Extraire le nom de la ville africaine (ex: "Douala")
+      var villeAfrique = dest.split('→')[0].trim().replace(/^[^\s]+\s*/,'').trim();
+
+      // Adapter le placeholder téléphone
+      if (telEl) telEl.placeholder = prefix + ' 6XX XXX XXX';
+
+      // Adapter le label adresse
+      var labFr = 'Adresse de l\'expéditeur (' + villeAfrique + ') <span class="req">*</span>';
+      var labEn = 'Sender address (' + villeAfrique + ') <span class="req">*</span>';
+      var labTl = 'Address ng nagpadala (' + villeAfrique + ') <span class="req">*</span>';
+      if (labelEl) {
+        labelEl.setAttribute('data-fr', labFr);
+        labelEl.setAttribute('data-en', labEn);
+        labelEl.setAttribute('data-tl', labTl);
+        labelEl.innerHTML = lang === 'en' ? labEn : (lang === 'tl' ? labTl : labFr);
+      }
+      // Adapter le placeholder adresse
+      if (adresseEl) adresseEl.placeholder = 'Ex : Quartier Bonapriso, Rue des Manguiers, ' + villeAfrique;
+
+    } else {
+      // Route Philippines → Afrique (défaut)
+      if (telEl) telEl.placeholder = '+63 968 313 5356';
+      var defFr = 'Adresse du client (Philippines) <span class="req">*</span>';
+      var defEn = 'Client address (Philippines) <span class="req">*</span>';
+      var defTl = 'Address ng kliyente (Pilipinas) <span class="req">*</span>';
+      if (labelEl) {
+        labelEl.setAttribute('data-fr', defFr);
+        labelEl.setAttribute('data-en', defEn);
+        labelEl.setAttribute('data-tl', defTl);
+        labelEl.innerHTML = lang === 'en' ? defEn : (lang === 'tl' ? defTl : defFr);
+      }
+      if (adresseEl) adresseEl.placeholder = 'Ex : Block 2 Lot 4, Lancaster, General Trias, Cavite';
+    }
+  }
+  // Initialiser au chargement pour le cas où la route par défaut change
+  document.addEventListener('DOMContentLoaded', updateFormByRoute);
+
   // ─── FORM SUBMIT: collect & store ────────────────────────────────────────
   var _submissions = [];
   try {
@@ -3238,9 +3297,9 @@ function doLogout() {
       <div class="fg"><label data-fr="Prénom &amp; Nom (expéditeur) <span class='req'>*</span>" data-en="First &amp; Last Name (sender) <span class='req'>*</span>" data-tl="Pangalan (nagpadala) <span class='req'>*</span>">Prénom &amp; Nom (expéditeur) <span class="req">*</span></label><input id="nomExp" type="text" data-fr="Ex : William Tabi" data-en="e.g. William Tabi" data-tl="Hal.: Juan Dela Cruz" placeholder="Ex : William Tabi" required></div>
       <div class="fg"><label data-fr="Téléphone / WhatsApp <span class='req'>*</span>" data-en="Phone / WhatsApp <span class='req'>*</span>" data-tl="Telepono / WhatsApp <span class='req'>*</span>">Téléphone / WhatsApp <span class="req">*</span></label><input id="telExp" type="tel" placeholder="+63 968 313 5356" required></div>
       <div class="fg"><label data-fr="Email expéditeur <span class='req'>*</span>" data-en="Sender email <span class='req'>*</span>" data-tl="Email ng nagpadala <span class='req'>*</span>">Email expéditeur <span class="req">*</span></label><input id="emailExp" type="email" placeholder="votre@email.com" required></div>
-      <div class="fg full"><label data-fr="Adresse du client (Philippines) <span class='req'>*</span>" data-en="Client address (Philippines) <span class='req'>*</span>" data-tl="Address ng kliyente (Pilipinas) <span class='req'>*</span>">Adresse du client (Philippines) <span class="req">*</span></label><input type="text" id="adresseClient" placeholder="Ex : Block 2 Lot 4, Lancaster, General Trias, Cavite" required></div>
+      <div class="fg full"><label id="labelAdresseClient" data-fr="Adresse du client (Philippines) <span class='req'>*</span>" data-en="Client address (Philippines) <span class='req'>*</span>" data-tl="Address ng kliyente (Pilipinas) <span class='req'>*</span>">Adresse du client (Philippines) <span class="req">*</span></label><input type="text" id="adresseClient" placeholder="Ex : Block 2 Lot 4, Lancaster, General Trias, Cavite" required></div>
       <div class="fg"><label data-fr="Destination" data-en="Destination" data-tl="Destinasyon">Destination</label>
-        <select id="selectDestination">
+        <select id="selectDestination" onchange="updateFormByRoute()">
           <optgroup label="🇵🇭 Philippines → Afrique">
             <option>🇵🇭 Manille → 🇨🇲 Yaoundé</option>
             <option>🇵🇭 Manille → 🇨🇲 Douala</option>
